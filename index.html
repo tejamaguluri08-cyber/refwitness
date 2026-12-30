@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>RefWitness | GitHub Actions</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:5vw 4vw;background:#091421;color:#f0f6ff;font:16px/1.55 system-ui}header,section,.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #314253;padding-bottom:18px}b,button{font-weight:700}small,summary{color:#78e5ce;font: bold 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);line-height:1.07;letter-spacing:-.045em;margin-bottom:12px}p,footer{color:#afc2d6}section{margin:26px 0}label{flex:1;min-width:min(300px,100%)}textarea{width:100%;display:block;background:#101f31;border:1px solid #39516a;color:#daeafd;font:14px/1.65 monospace;padding:16px;border-radius:9px;margin-top:9px;resize:vertical}button{cursor:pointer;background:#77ead0;color:#082431;border:0;padding:13px 20px;border-radius:7px;font-size:15px}button.secondary{background:#20344b;color:white}article{border-left:4px solid #79cddd;background:#122438;margin:12px 0;padding:14px 20px;overflow-wrap:anywhere}article.changed{border-color:#ffad68}article.changed small{color:#ffad68}code{display:block;color:#c5daef;white-space:pre-wrap}footer{font-size:14px;margin-top:24px}h2{font-size:22px;margin:28px 0 8px}
+</style>
+<header><b>◈ &nbsp; RefWitness</b><small>GITHUB ACTIONS / OFFLINE</small></header>
+<h1>Same tag. Different commit?</h1>
+<p>Compare the “Set up job” logs from two runs of the same job. Look for changes in the commits the runner downloaded.</p>
+<div class="bar"><small id="mode"></small><div><button class="secondary" id="demo">Load demo</button> <button class="secondary" id="clear">Clear both</button></div></div>
+<section><label>01 &nbsp; Earlier run<textarea id="before" rows="6" spellcheck="false" autocomplete="off"></textarea></label>
+<label>02 &nbsp; Later run<textarea id="after" rows="6" spellcheck="false" autocomplete="off"></textarea></label></section>
+<div class="bar"><button id="compare">Compare commits →</button><button class="secondary" id="save">Export JSON</button></div>
+<main aria-live="polite"></main>
+<footer>Only recognized download lines count. A change may be a routine update. Verify both commits with the publisher before drawing conclusions. Matching records cannot prove a run was safe. Use redacted excerpts only.</footer>
+<script id="core">
+function parse(log){
+ const refs=new Map()
+ let skipped=0
+ log.split(/\r?\n/).forEach((line,i)=>{
+  if(!line.includes("Download action repository"))return
+  const match=line.match(/Download action repository '([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.\/-]+@[^'\s@]+)'\s+\(SHA:\s*([a-fA-F0-9]{40})\)/)
+  if(!match){skipped++;return}
+  const [,ref,sha]=match
+  if(!refs.has(ref))refs.set(ref,new Map())
+  const records=refs.get(ref), key=sha.toLowerCase()
+  if(!records.has(key))records.set(key,[])
+  records.get(key).push(i+1)
+ })
+ return {refs,skipped}
+}
+function diff(left,right){
+ const a=parse(left),b=parse(right)
+ const rows=Array.from(new Set([...a.refs.keys(),...b.refs.keys()]),ref=>{
+  const x=a.refs.get(ref),y=b.refs.get(ref)
+  const status=!x?'Later only':!y?'Earlier only':x.size>1||y.size>1?'Multiple commits':x.keys().next().value===y.keys().next().value?'Same':'Changed'
+  return {ref,status,earlier:Object.fromEntries(x||[]),later:Object.fromEntries(y||[])}
+ })
+ return {recognizedRefs:[a.refs.size,b.refs.size],skippedLines:[a.skipped,b.skipped],rows}
+}
+</script>
+<script>
+const el=id=>document.getElementById(id),main=document.querySelector('main')
+let demo=false
+function reset(sample){
+ demo=sample
+ el('mode').textContent=sample?'SYNTHETIC DEMO • FICTIONAL COMMITS':'LOCAL INPUT • NO UPLOAD'
+ main.replaceChildren()
+ el('save').disabled=true
+}
+function load(sample){
+ const record=(name,c)=>"Download action repository 'example/"+name+"' (SHA:"+c.repeat(40)+")"
+ for(const id of ['before','after'])el(id).value=sample?[record('release@v2',id==='before'?'a':'b'),record('lint@v1','c')].join('\n'):''
+ reset(sample)
+ if(sample)render()
+}
+function add(parent,tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ parent.append(node)
+ return node
+}
+function report(){return {demo,...diff(el('before').value,el('after').value)}}
+function render(){
+ main.replaceChildren()
+ const {rows,recognizedRefs,skippedLines}=report()
+ const count=s=>rows.filter(r=>r.status===s).length
+ const shared=count('Changed')+count('Same')+count('Multiple commits')
+ add(main,'h2',shared?count('Changed')+' changed  ·  '+count('Same')+' same  ·  '+count('Multiple commits')+' ambiguous  ·  '+(rows.length-shared)+' one-sided':'Inconclusive — no shared references')
+ add(main,'code','Distinct refs (earlier / later)  '+recognizedRefs.join(' / ')+'    |    Unparsed download lines  '+skippedLines.join(' / '))
+ for(const row of rows){
+  const card=add(main,'article','')
+  if(['Changed','Multiple commits'].includes(row.status))card.className='changed'
+  add(card,'small',row.status.toUpperCase())
+  add(card,'div',row.ref)
+  for(const side of ['earlier','later'])for(const [sha,lines] of Object.entries(row[side]))add(card,'code',side+'  '+sha+'   line '+lines.join(', '))
+ }
+ el('save').disabled=!rows.length
+}
+el('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(report(),null,2)],{type:'application/json'}))
+ a.download='refwitness.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('compare').onclick=render
+el('demo').onclick=()=>load(true)
+el('clear').onclick=()=>load(false)
+for(const id of ['before','after'])el(id).oninput=()=>{if(demo)el(id==='before'?'after':'before').value='';reset(false)}
+load(true)
+</script>
+</html>
+
