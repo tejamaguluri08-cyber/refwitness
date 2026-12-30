@@ -2,96 +2,121 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
-<title>RefWitness | GitHub Actions</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none';form-action 'none'">
+<title>RefWitness · Release investigation</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:5vw 4vw;background:#091421;color:#f0f6ff;font:16px/1.55 system-ui}header,section,.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #314253;padding-bottom:18px}b,button{font-weight:700}small,summary{color:#78e5ce;font: bold 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);line-height:1.07;letter-spacing:-.045em;margin-bottom:12px}p,footer{color:#afc2d6}section{margin:26px 0}label{flex:1;min-width:min(300px,100%)}textarea{width:100%;display:block;background:#101f31;border:1px solid #39516a;color:#daeafd;font:14px/1.65 monospace;padding:16px;border-radius:9px;margin-top:9px;resize:vertical}button{cursor:pointer;background:#77ead0;color:#082431;border:0;padding:13px 20px;border-radius:7px;font-size:15px}button.secondary{background:#20344b;color:white}article{border-left:4px solid #79cddd;background:#122438;margin:12px 0;padding:14px 20px;overflow-wrap:anywhere}article.changed{border-color:#ffad68}article.changed small{color:#ffad68}code{display:block;color:#c5daef;white-space:pre-wrap}footer{font-size:14px;margin-top:24px}h2{font-size:22px;margin:28px 0 8px}
+*{box-sizing:border-box}body{margin:0;background:#081218;color:#eef5f6;font:15px/1.55 system-ui,sans-serif;--mint:#68e4c1;--muted:#a1b5c1;--orange:#ffad70;--line:#283a45}main,header{width:min(1160px,92%);margin:auto}header,.bar,.name,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar{justify-content:space-between}header{padding:21px 0;border-bottom:1px solid var(--line)}.name{font-size:21px;letter-spacing:-.7px}small,.tag,code,summary{font:12px/1.6 Consolas,monospace;letter-spacing:.04em;color:var(--mint)}button,select,textarea{font:inherit;color:inherit;border:1px solid #38505e;background:#13242e;border-radius:8px;padding:10px 15px}button,select,summary{cursor:pointer}button:hover{border-color:var(--mint)}button.primary{background:var(--mint);color:#09271f;font-weight:700}button:disabled{opacity:.4;cursor:default}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.05em;line-height:1.1;margin:12px 0}p,footer{color:var(--muted);margin:6px 0 16px}h2,code{overflow-wrap:anywhere}h2{font-size:19px;margin:0;letter-spacing:-.4px}.intro{margin:36px 0 15px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.box,.grid div,details{background:#101e27;border:1px solid var(--line);border-radius:13px;padding:20px}.grid strong{display:block;font-size:32px;line-height:1.3}.grid span{font-size:13px;color:var(--muted)}.warn,.grid div:nth-child(3) strong{color:var(--orange)}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:13px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;font-weight:500}td{font:14px Consolas,monospace}td button{background:none;border:none;padding:6px 0;color:#c8dbe4;text-decoration:underline;text-underline-offset:4px}td span{display:inline-block;background:#1b3838;color:var(--mint);padding:8px 12px;border-radius:6px}.alert{background:#422c21;color:var(--orange)}.gap{color:#ffd379;background:#383422}.selected{background:#192d39}.box+.box,details{margin-top:16px}summary{font-size:14px}textarea{width:100%;background:#09151c;font:13px/1.5 monospace;resize:vertical}label{display:block;margin:12px 0}.evidence{padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.evidence code{color:#c4d6e2}footer{padding:24px 0;font-size:13px}#note{border-left:3px solid var(--orange);padding:6px 14px;margin:14px 0 0}#mode{color:var(--orange)}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.box,.grid div,details{padding:13px}header{gap:8px}nav{gap:6px}button,select{font-size:13px;padding:9px}.intro{margin-top:22px}}@media print{body{background:white;color:black}nav,details,select,button.primary{display:none}.box,.grid div,.selected,td span{background:white}*{color:black!important}.scroll{overflow:visible}td,th,td button{font-size:10px;padding:3px}table{white-space:normal}.evidence{break-inside:avoid}}
 </style>
-<header><b>◈ &nbsp; RefWitness</b><small>GITHUB ACTIONS / OFFLINE</small></header>
-<h1>Same tag. Different commit?</h1>
-<p>Compare the “Set up job” logs from two runs of the same job. Look for changes in the commits the runner downloaded.</p>
-<div class="bar"><small id="mode"></small><div><button class="secondary" id="demo">Load demo</button> <button class="secondary" id="clear">Clear both</button></div></div>
-<section><label>01 &nbsp; Earlier run<textarea id="before" rows="6" spellcheck="false" autocomplete="off"></textarea></label>
-<label>02 &nbsp; Later run<textarea id="after" rows="6" spellcheck="false" autocomplete="off"></textarea></label></section>
-<div class="bar"><button id="compare">Compare commits →</button><button class="secondary" id="save">Export JSON</button></div>
-<main aria-live="polite"></main>
-<footer>Only recognized download lines count. A change may be a routine update. Verify both commits with the publisher before drawing conclusions. Matching records cannot prove a run was safe. Use redacted excerpts only.</footer>
-<script id="core">
-function parse(log){
- const refs=new Map()
- let skipped=0
- log.split(/\r?\n/).forEach((line,i)=>{
-  if(!line.includes("Download action repository"))return
-  const match=line.match(/Download action repository '([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.\/-]+@[^'\s@]+)'\s+\(SHA:\s*([a-fA-F0-9]{40})\)/)
-  if(!match){skipped++;return}
-  const [,ref,sha]=match
-  if(!refs.has(ref))refs.set(ref,new Map())
-  const records=refs.get(ref), key=sha.toLowerCase()
-  if(!records.has(key))records.set(key,[])
-  records.get(key).push(i+1)
- })
- return {refs,skipped}
-}
-function diff(left,right){
- const a=parse(left),b=parse(right)
- const rows=Array.from(new Set([...a.refs.keys(),...b.refs.keys()]),ref=>{
-  const x=a.refs.get(ref),y=b.refs.get(ref)
-  const status=!x?'Later only':!y?'Earlier only':x.size>1||y.size>1?'Multiple commits':x.keys().next().value===y.keys().next().value?'Same':'Changed'
-  return {ref,status,earlier:Object.fromEntries(x||[]),later:Object.fromEntries(y||[])}
- })
- return {recognizedRefs:[a.refs.size,b.refs.size],skippedLines:[a.skipped,b.skipped],rows}
-}
-</script>
+<header><b class="name"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#68e4c1" stroke-width="2.5"><path d="M18 2 33 10V26L18 34 3 26V10Z M10 13 15 24 19 16 23 24 27 13"/></svg>RefWitness <small>v2.0</small></b><nav><button id="demo">Reset demo</button><button id="print">Print report</button><button class="primary" id="save">Export JSON ↓</button></nav></header>
+<main>
+<div class="intro"><small id="mode"></small><h1 id="title"></h1><p id="lead"></p></div>
+<details id="inputs"><summary>Analyze your own setup logs</summary>
+<p>Paste redacted “Set up job” download lines for the same job in chronological order. Each box represents one run. No uploads. Use the downloaded project offline for sensitive work.</p>
+<div id="logs"></div><nav><button id="add">+ Add run</button><button id="remove">Remove last</button></nav>
+<label>Optional approved references · JSON<textarea id="policy" rows="2" placeholder='{"owner/action@v1":"full 40-character SHA"}' spellcheck="false"></textarea></label>
+<nav><button id="analyze" class="primary">Analyze runs</button><button id="clear">Clear inputs</button></nav><p id="error" role="alert"></p></details>
+<div id="results">
+<div class="grid" id="metrics"></div>
+<section class="box"><div class="bar"><h2>Commit history</h2><select id="filter" aria-label="Reference filter"><option>All references</option><option>Needs attention</option><option>Stable only</option></select></div>
+<p>Choose a reference to inspect the full commit IDs and excerpt line numbers.</p>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="note"></p></section>
+<section class="box" id="detail"></section>
+</div>
+<footer>RefWitness runs in your browser. A download record alone cannot prove execution or compromise. Check publisher history, step status and job permissions. Exports may reveal internal repository names.</footer>
+</main>
+<script src="witness.js"></script>
 <script>
-const el=id=>document.getElementById(id),main=document.querySelector('main')
-let demo=false
-function reset(sample){
- demo=sample
- el('mode').textContent=sample?'SYNTHETIC DEMO • FICTIONAL COMMITS':'LOCAL INPUT • NO UPLOAD'
- main.replaceChildren()
- el('save').disabled=true
+const $=id=>document.getElementById(id)
+function add(parent,tag,text='',cls=''){
+ const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n
 }
-function load(sample){
- const record=(name,c)=>"Download action repository 'example/"+name+"' (SHA:"+c.repeat(40)+")"
- for(const id of ['before','after'])el(id).value=sample?[record('release@v2',id==='before'?'a':'b'),record('lint@v1','c')].join('\n'):''
- reset(sample)
- if(sample)render()
+let report,labels,selected,synthetic
+function runBox(){
+ const label=add($('logs'),'label','Run '+($('logs').children.length+1))
+ const box=add(label,'textarea');box.rows=3;box.spellcheck=false
 }
-function add(parent,tag,text){
- const node=document.createElement(tag)
- node.textContent=text
- parent.append(node)
- return node
+function clearInputs(){
+ $('logs').replaceChildren();runBox();runBox();$('policy').value='';$('error').textContent=''
 }
-function report(){return {demo,...diff(el('before').value,el('after').value)}}
-function render(){
- main.replaceChildren()
- const {rows,recognizedRefs,skippedLines}=report()
- const count=s=>rows.filter(r=>r.status===s).length
- const shared=count('Changed')+count('Same')+count('Multiple commits')
- add(main,'h2',shared?count('Changed')+' changed  ·  '+count('Same')+' same  ·  '+count('Multiple commits')+' ambiguous  ·  '+(rows.length-shared)+' one-sided':'Inconclusive — no shared references')
- add(main,'code','Distinct refs (earlier / later)  '+recognizedRefs.join(' / ')+'    |    Unparsed download lines  '+skippedLines.join(' / '))
- for(const row of rows){
-  const card=add(main,'article','')
-  if(['Changed','Multiple commits'].includes(row.status))card.className='changed'
-  add(card,'small',row.status.toUpperCase())
-  add(card,'div',row.ref)
-  for(const side of ['earlier','later'])for(const [sha,lines] of Object.entries(row[side]))add(card,'code',side+'  '+sha+'   line '+lines.join(', '))
+function demo(){
+ const refs=['release-kit/publish@v2','release-kit/sign@v1','build-tools/lint@v3','build-tools/cache@v4']
+ const sha=c=>c.repeat(5)
+ const baseline=['14ab28c1','9e471ab3','45a2c8be','bc728e41']
+ const logs=[0,1,2,3,4].map(i=>refs.map((ref,j)=>{
+   const id=j===0&&i===1?'f93bc214':j===1&&i>=3?'7ab93e42':baseline[j]
+   return "Download action repository '"+ref+"' (SHA:"+sha(id)+")"
+ }).join('\n'))
+ show(investigate(logs,Object.fromEntries(refs.map((r,i)=>[r,sha(baseline[i])]))),true)
+}
+function show(data,isDemo){
+ report=data;synthetic=isDemo;selected=null
+ labels=isDemo?['Mon','Tue','Wed','Thu','Fri']:Array.from({length:data.runCount},(_,i)=>'Run '+(i+1))
+ $('mode').textContent=isDemo?'SYNTHETIC DEMO   /   FICTIONAL RELEASE JOB':'LOCAL ANALYSIS   /   INPUT ORDER'
+ $('title').textContent=isDemo?'The change Friday missed.':data.result
+ $('lead').textContent=isDemo?'Monday and Friday agree on publish@v2. Tuesday downloaded a different commit. Explore all five runs below.':'Review the evidence for each reference. Missing or ambiguous records limit the conclusion.'
+ $('metrics').replaceChildren()
+ const count=f=>data.rows.filter(f).length
+ for(const [n,t] of [[data.runCount,'Runs compared'],[data.rows.length,'Action references'],[count(r=>r.changed),'With multiple SHAs'],[count(r=>r.status==='Returned'),'Returned to initial SHA']]){
+  const card=add($('metrics'),'div');add(card,'strong',n);add(card,'span',t)
  }
- el('save').disabled=!rows.length
+ $('head').replaceChildren();const tr=add($('head'),'tr')
+ for(const s of ['Reference',...labels,'History','Policy'])add(tr,'th',s)
+ $('filter').selectedIndex=0
+ $('note').textContent=data.result+' · '+data.skipped.flat().length+' unparsed download lines. '+(data.incomplete?'Inspect missing or conflicting records. ':'')+'Orange cells differ from the first observed single commit or the approved SHA.'
+ $('inputs').open=false;$('results').hidden=false;$('save').disabled=false;$('print').disabled=false
+ table()
 }
-el('save').onclick=()=>{
+function table(){
+ const k=$('filter').selectedIndex
+ const items=report.rows.filter(r=>!k||((r.status!=='Stable'||r.violation)===(k===1)))
+ if(!items.includes(selected))selected=items[0]
+ $('rows').replaceChildren();$('detail').replaceChildren()
+ for(const r of items){
+  const tr=add($('rows'),'tr','',r===selected?'selected':'')
+  const btn=add(add(tr,'td'),'button',r.ref)
+  btn.onclick=()=>{selected=r;table();$('detail').scrollIntoView({block:'nearest'})}
+  const first=r.evidence.map(Object.keys).find(a=>a.length===1)?.[0]
+  for(const e of r.evidence){
+   const ids=Object.keys(e),id=ids[0]
+   add(add(tr,'td'),'span',ids.length===1?id.slice(0,8):ids.length?'Mixed':'Missing',ids.length!==1?'gap':id!==first||(r.expected&&id!==r.expected)?'alert':'')
+  }
+  add(tr,'td',r.status+(r.gap&&r.status!=='Missing'?' + gap':''),r.status==='Stable'?'':'warn')
+  add(tr,'td',r.violation?r.expected?'Mismatch':'Unknown':r.expected?r.gap?'Incomplete':'Match':'Off',r.violation?'warn':'')
+ }
+ const d=$('detail')
+ if(!selected){add(d,'p','No references in this view. Check the filter and input format.');return}
+ add(d,'small','EVIDENCE  /  '+selected.status.toUpperCase())
+ add(d,'h2',selected.ref)
+ add(d,'p',selected.status==='Returned'?'The first and last commits match. Inspect the intervening run before closing the investigation.':selected.violation?'Verify the reference against the approved release and publisher history.':'Review each observation against the original setup log.')
+ if(selected.expected)add(d,'code','Approved  '+selected.expected)
+ selected.evidence.forEach((e,i)=>{
+  const div=add(d,'div','','evidence')
+  add(div,'b',labels[i]+'  ')
+  if(!Object.keys(e).length)add(div,'code','No record')
+  for(const [id,lines] of Object.entries(e))add(div,'code',id+' · lines '+lines.join(', ')+' ')
+ })
+}
+$('analyze').onclick=()=>{
+ try{
+ const logs=Array.from($('logs').querySelectorAll('textarea'),b=>b.value)
+ const raw=$('policy').value.trim()
+ const policy=raw?JSON.parse(raw):null
+ if(raw&&!policy)throw Error('Enter a policy object or leave blank.')
+ show(investigate(logs,policy),false);$('error').textContent=''
+ }catch(e){$('error').textContent=e.message}
+}
+$('add').onclick=runBox
+$('remove').onclick=()=>{if($('logs').children.length>2)$('logs').lastElementChild.remove()}
+$('clear').onclick=()=>{clearInputs();report=null;selected=null;$('results').hidden=true;$('title').textContent='Compare release runs';$('lead').textContent='';$('mode').textContent='LOCAL ANALYSIS';$('save').disabled=true;$('print').disabled=true}
+$('filter').onchange=table
+$('demo').onclick=()=>{clearInputs();demo()}
+$('print').onclick=()=>window.print()
+$('save').onclick=()=>{
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify(report(),null,2)],{type:'application/json'}))
- a.download='refwitness.json'
- a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({synthetic,labels,...report},null,2)],{type:'application/json'}))
+ a.download=synthetic?'refwitness-demo.json':'refwitness-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-el('compare').onclick=render
-el('demo').onclick=()=>load(true)
-el('clear').onclick=()=>load(false)
-for(const id of ['before','after'])el(id).oninput=()=>{if(demo)el(id==='before'?'after':'before').value='';reset(false)}
-load(true)
+clearInputs();demo()
 </script>
 </html>
-

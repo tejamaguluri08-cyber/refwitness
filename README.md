@@ -1,33 +1,54 @@
-# RefWitness
+# RefWitness 2.0
 
-**Same GitHub Actions reference, different commit?** Compare two runner setup logs offline. No dependencies, account, or server required.
+**Can you account for what your release runner downloaded on Tuesday?**
 
-[Download the app](../../archive/refs/heads/main.zip) or clone this repository. Extract the archive and open **index.html** locally. The synthetic example loads automatically.
+[Open the interactive demo](https://tejamaguluri08-cyber.github.io/refwitness/) · [Download for offline use](https://github.com/tejamaguluri08-cyber/refwitness/archive/refs/heads/main.zip) · [Test runs](https://github.com/tejamaguluri08-cyber/refwitness/actions)
 
-| Demo reference | Earlier | Later | Result |
-|---|---|---|---|
-| example/release@v2 | aaaaaaa… | bbbbbbb… | Changed |
-| example/lint@v1 | ccccccc… | ccccccc… | Same |
+RefWitness compares GitHub Actions setup excerpts across a sequence of runs. It highlights temporary changes, lasting changes and gaps, then checks every observed commit against an optional approval list. No package installation or API token required.
 
-## Investigate a release
+## The five-run investigation
 
-1. Choose two runs of the same workflow and job. Record the run URLs, attempts and UTC times separately.
-2. In [GitHub Actions logs](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs), expand **Set up job**. Copy only redacted action download lines from each run. Keep original evidence separately.
-3. Click **Clear both**, paste the excerpts and compare. The parser looks for records like this fictional example.
+The built-in demo uses fictional names and commits. IDs below are abbreviated for readability. The engine compares all 40 characters.
 
-        Download action repository 'example/release@v2' (SHA:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+| Action | Mon | Tue | Wed | Thu | Fri | History |
+|---|---|---|---|---|---|---|
+| publish@v2 | 14ab28c1 | **f93bc214** | 14ab28c1 | 14ab28c1 | 14ab28c1 | Returned |
+| sign@v1 | 9e471ab3 | 9e471ab3 | 9e471ab3 | **7ab93e42** | **7ab93e42** | Changed |
+| lint@v3 | 45a2c8be | 45a2c8be | 45a2c8be | 45a2c8be | 45a2c8be | Stable |
+| cache@v4 | bc728e41 | bc728e41 | bc728e41 | bc728e41 | bc728e41 | Stable |
 
-4. Export JSON for review. It includes exact references, commit IDs, excerpt line numbers and counts. Repository names may be confidential. Review before sharing.
-5. For unexpected changes, verify the commits against upstream release history and advisories. Establish whether the step ran and what permissions it had. Follow your incident process if exposure is plausible. For prevention, [pin reviewed full commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use).
+A Monday-to-Friday comparison misses the temporary change in publish@v2. Select that row to see each full SHA and source line. Use **Needs attention** to hide stable, compliant rows.
 
-## What the evidence means
+## Try it on your own runs
 
-Changed means a single distinct SHA on each side with different values. Multiple commits indicates ambiguity for a shared reference. One-sided records need separate review. Counts of skipped lines cover only lines containing the expected download marker. Other formats can go unseen.
+1. Extract the ZIP and open index.html with witness.js alongside it. For confidential logs use a reviewed local copy offline.
+2. In [GitHub Actions](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs), open the same job in successive runs. Preserve run URLs, attempt numbers, times and originals separately.
+3. Expand **Analyze your own setup logs**. Paste only redacted download lines from **Set up job**, oldest first. Add a box per run. Input order determines the timeline.
+4. Optionally paste a JSON map like [approved.json](approved.json), populated with independently verified full commits. Select **Analyze runs**.
+5. **Export JSON** includes every row, excerpt line numbers and skipped marker lines. **Print report** prints the current view and selected evidence. Review exports for internal names before sharing.
 
-Only exact reference strings are paired. The parser trusts supplied text. Arbitrary job output can imitate setup lines. Downloads do not establish execution. Equal SHAs can miss a temporary tag change between runs, a compromised baseline or additional binaries fetched at runtime.
+## Reproduce the finding in a terminal
 
-## Development
+Use Node.js 22 or newer from the extracted project. The bundled files model just the publish action.
 
-Run **node --test test.cjs** from the project root with Node.js 22 or newer. Tests use synthetic records and a lightweight DOM stub. GitHub Actions runs the suite on pushes and pull requests.
+~~~sh
+node --test test.cjs
+node witness.js approved.json mon.txt fri.txt
+node witness.js approved.json mon.txt tue.txt fri.txt
+~~~
 
-Inspired by [Aqua’s March 2026 advisory](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23). Related project — [Sentinel Pipeline](https://github.com/tejamaguluri08-cyber/sentinel-pipeline).
+The first comparison exits 0. The second exits 1 with a Returned finding. Redirect stdout to a JSON artifact for review. For a release gate, protect the policy and tool from changes by the job being evaluated. Use trusted setup records from completed runs.
+
+| Exit | Meaning |
+|---|---|
+| 0 | All observed and required refs match the supplied policy in every excerpt |
+| 1 | Review a changed, unknown or unapproved commit |
+| 2 | Invalid input, missing evidence, conflicting SHAs within a run or unparsed download markers. Takes precedence over 1 |
+
+## Evidence boundaries
+
+The parser recognizes standalone lines like the one in [mon.txt](mon.txt), optionally prefixed by an ISO UTC timestamp. It pairs exact reference strings. Other log formats can be missed. A marker count cannot detect omissions. A matching line can be fabricated, so preserve trusted originals. A stable history alone does not establish approval.
+
+Downloads do not prove execution. Verify publisher history and advisories, step status, job permissions and separately downloaded binaries. A change may be an ordinary release. For prevention, [pin reviewed full SHAs](https://docs.github.com/en/actions/reference/security/secure-use).
+
+Inspired by [Aqua’s March 2026 incident advisory](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23). Related project · [Sentinel Pipeline](https://github.com/tejamaguluri08-cyber/sentinel-pipeline)

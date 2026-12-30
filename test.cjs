@@ -1,23 +1,44 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const html=require('node:fs').readFileSync('index.html','utf8')
-const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
-const diff=Function(scripts[0][1]+';return diff')()
-const line=c=>"2026-03-20T00:00:00Z Download action repository 'demo/tool@release/v1' (SHA:"+c.repeat(40)+")"
-const a=line('a'),b=line('b')
-test('changed',()=>assert.equal(diff(a,b).rows[0].status,'Changed'))
-test('case normalization',()=>assert.equal(diff(a,line('A')).rows[0].status,'Same'))
-test('duplicates preserve line numbers',()=>assert.deepEqual(diff(a+'\r\n'+a,b).rows[0].earlier['a'.repeat(40)],[1,2]))
-test('ambiguity',()=>assert.equal(diff(a+'\n'+b,b).rows[0].status,'Multiple commits'))
-test('different references',()=>assert.deepEqual(diff(a,b.replace('v1','v2')).rows.map(r=>r.status),['Earlier only','Later only']))
-test('malformed',()=>assert.deepEqual(diff(a.slice(0,-3),'').skippedLines,[1,0]))
-test('empty',()=>assert.equal(diff('','').rows.length,0))
-test('demo and clear',()=>{
+const {investigate,parse}=require('./witness')
+const ref='demo/action@release/v1'
+const line=c=>"2026-03-20T00:00:00Z Download action repository '"+ref+"' (SHA:"+c.repeat(40)+")"
+const a=line('a'), b=line('b'), policy={[ref]:'a'.repeat(40)}
+const status=(...logs)=>investigate(logs).rows[0].status
+test('changed',()=>assert.equal(status(a,b),'Changed'))
+test('case normalization',()=>assert.equal(status(a,line('A')),'Stable'))
+test('duplicates preserve line numbers',()=>assert.deepEqual(parse(a+'\r\n'+a).refs.get(ref).get('a'.repeat(40)),[1,2]))
+test('ambiguity',()=>assert.equal(status(a+'\n'+b,b),'Ambiguous'))
+test('different references',()=>assert.equal(status(a,a.replace('v1','v2')),'Missing'))
+test('malformed',()=>assert.deepEqual(parse(a.slice(0,-3)).skipped,[1]))
+test('empty input cannot pass',()=>assert.ok(investigate(['','']).incomplete))
+test('temporary change',()=>assert.equal(status(a,b,a),'Returned'))
+test('gap prevents return inference',()=>assert.equal(status(a,b,'',a),'Changed'))
+test('unchanged but unapproved',()=>assert.ok(investigate([b,b],policy).review))
+test('approved',()=>assert.equal(investigate([a,a],policy).result,'Matches policy'))
+test('unknown reference',()=>assert.ok(investigate([a,a],{other:'a'.repeat(40)}).review))
+test('invalid policy',()=>assert.throws(()=>investigate([a,b],{[ref]:'bad'})))
+test('ignores echoed fragments',()=>assert.equal(parse('echo '+a).refs.size,0))
+test('no unrelated log data in export',()=>assert.ok(!JSON.stringify(investigate([a+'\nPRIVATE',b])).includes('PRIVATE')))
+test('sample command exit codes and JSON',()=>{
+ const run=(...files)=>require('node:child_process').spawnSync(process.execPath,['witness.js','approved.json',...files],{encoding:'utf8'})
+ assert.equal(run('mon.txt','fri.txt').status,0)
+ const changed=run('mon.txt','tue.txt','fri.txt')
+ assert.equal(changed.status,1)
+ assert.equal(JSON.parse(changed.stdout).rows[0].status,'Returned')
+ assert.equal(run('mon.txt','README.md').status,2)
+})
+test('dashboard renders five runs and clears the demo',()=>{
  const nodes={}
- function node(){return {append(){},replaceChildren(){},value:''}}
- const document={createElement:node,querySelector:node,getElementById:id=>nodes[id]??=node()}
- const report=Function('document',scripts.map(s=>s[1]).join('\n')+';return report')(document)
- assert.deepEqual(report().rows.map(r=>r.status),['Changed','Same'])
+ function node(){return {children:[],append(n){this.children.push(n)},replaceChildren(){this.children=[]}}}
+ const document={createElement:node,getElementById:id=>nodes[id]??=node()}
+ const html=require('node:fs').readFileSync('index.html','utf8')
+ const read=Function('document','investigate',html.split('<script>')[1].split('</script>')[0]+';return ()=>report')(document,investigate)
+ assert.deepEqual(read().rows.map(r=>r.status),['Returned','Changed','Stable','Stable'])
+ assert.equal(nodes.rows.children.length,4)
+ nodes.filter.selectedIndex=1
+ nodes.filter.onchange()
+ assert.equal(nodes.rows.children.length,2)
  nodes.clear.onclick()
- assert.equal(report().rows.length,0)
+ assert.equal(read(),null)
 })
